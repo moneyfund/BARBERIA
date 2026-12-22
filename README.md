@@ -6,7 +6,7 @@ Desarrollo XARCON TECH, web pública y panel de gestión.
 - /admin — Agenda semanal, solicitudes, aprobación/rechazo, WhatsApp y jornada laboral.
 
 ## Modo demostración
-No requiere instalación ni servidor de aplicación. Puede servirse como sitio estático; Vercel utiliza la reescritura en vercel.json. Las citas y los horarios se conservan en localStorage del navegador. Utilizar únicamente datos de prueba; no hay una base compartida ni autenticación todavía. El formulario no confirma automáticamente la cita.
+No requiere instalación ni servidor de aplicación. Puede servirse como sitio estático; Vercel sirve admin.html en /admin mediante cleanUrls en vercel.json. Las citas y los horarios se conservan en localStorage del navegador. Utilizar únicamente datos de prueba; no hay una base compartida ni autenticación todavía. El formulario no confirma automáticamente la cita.
 
 ## Datos editables
 config.js: marca, WhatsApp comercial (internacional), ubicación, moneda, horario.
