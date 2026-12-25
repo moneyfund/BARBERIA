@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Todo acceso comercial pasa por la API y Firebase Admin.
+    // Ni siquiera un usuario autenticado puede leer otro tenant o datos directos.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

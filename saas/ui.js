@@ -1,0 +1,47 @@
+import {STATUS,pic,dateText} from './model.js';
+export const $=(s,r=document)=>r.querySelector(s);
+export const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icons={
+ dashboard:'<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 18h2"/>',
+ inbox:'<path d="M4 5h16l2 11v4H2v-4L4 5Z"/><path d="M2 16h6l2 3h4l2-3h6"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+ users:'<path d="M16 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2M21 21v-2a5 5 0 0 0-4-4.9"/><circle cx="10" cy="7" r="4"/><path d="M17 3a4 4 0 0 1 0 8"/>',
+ cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3M14 12l2-2"/>',
+ money:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/>',
+ store:'<path d="m3 3-1 6a4 4 0 0 0 7 3 4 4 0 0 0 6 0 4 4 0 0 0 7-3l-1-6H3Z"/><path d="M4 13v8h16v-8M10 21v-5h4v5"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 .5 2.5 3-1.8 2.5 1.8 2.5-2.5 3-3 .5-1 3h-4l-1-3-3-.5-2.5-3L5.3 12 3.5 9.5 6 6.5 9 6Z"/>',
+ card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+ logout:'<path d="M10 17l5-5-5-5M15 12H3M13 3h7v18h-7"/>',
+ arrow:'<path d="M6 18 18 6M6 6h12v12"/>', chevron:'<path d="m9 18 6-6-6-6"/>', down:'<path d="m6 9 6 6 6-6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="m5 12 4 4L19 6"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ search:'<circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/>', link:'<path d="m10 13 4-4M7 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M17 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 0) scale(.9)"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', shield:'<path d="M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-4Z"/><path d="m8 12 3 3 5-6"/>',
+ bars:'<path d="M3 3v18h18M7 16v-4M12 16V7M17 16v-7"/>', mobile:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 19h4"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+export const icon=(n,size=19)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[n]||icons.dashboard)+'</svg>';
+export const logo=(href='/',small=false)=>'<a class="ferro-logo" href="'+esc(href)+'"><span class="mark">F<span>.</span></span><div><strong>FERRO<span> OS</span></strong>'+(!small?'<small>BY XARCON TECH</small>':'')+'</div></a>';
+export const btn=(label,attrs='',cls='primary',ic='')=>'<button class="btn '+cls+'" '+attrs+'>'+esc(label)+(ic?icon(ic,17):'')+'</button>';
+export const link=(label,href,cls='primary',ic='arrow')=>'<a class="btn '+cls+'" href="'+esc(href)+'">'+esc(label)+(ic?icon(ic,17):'')+'</a>';
+export const fmt=n=>'C$ '+Number(n||0).toLocaleString('es-NI',{maximumFractionDigits:2});
+export const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
+export const status=s=>'<span class="chip '+esc(s)+'"><i></i>'+esc(STATUS[s]||({active:'Activa',trial:'Prueba',suspended:'Suspendida',past_due:'Vencida'}[s])||s)+'</span>';
+export const empty=(title='No hay registros',desc='Los datos aparecerán aquí cuando empieces a operar.')=>'<div class="empty-state">'+icon('inbox',35)+'<strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p></div>';
+export const img=(src,alt='',className='')=>'<img class="'+esc(className)+'" src="'+esc(src||pic(7518746,800))+'" alt="'+esc(alt)+'" loading="lazy" referrerpolicy="no-referrer">';
+export function toast(msg,error=false){const x=$('#toast');x.textContent=msg;x.className='visible'+(error?' error':'');clearTimeout(toast.t);toast.t=setTimeout(()=>x.className='',3700)}
+let before;
+export function openModal(title,body,wide=false){before=document.activeElement;$('#modal').innerHTML='<div class="overlay" data-dismiss><section role="dialog" aria-modal="true" aria-label="'+esc(title)+'" class="dialog '+(wide?'wide':'')+'"><button class="x" data-dismiss aria-label="Cerrar">'+icon('close')+'</button><h2>'+esc(title)+'</h2>'+body+'</section></div>';document.body.classList.add('modal-on');setTimeout(()=>$('#modal input:not([type=hidden]),#modal select,#modal .x')?.focus(),0)}
+export function closeModal(){$('#modal').innerHTML='';document.body.classList.remove('modal-on');before?.focus?.()}
+export function formData(form){return Object.fromEntries(new FormData(form))}
+export const field=(label,name,value='',type='text',extra='')=>'<label class="field"><span>'+esc(label)+'</span><input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
+export const select=(label,name,opts,value)=>'<label class="field"><span>'+esc(label)+'</span><select name="'+esc(name)+'">'+opts.map(([v,l])=>'<option value="'+esc(v)+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
+export const textArea=(label,name,value='',extra='')=>'<label class="field"><span>'+esc(label)+'</span><textarea name="'+esc(name)+'" rows="3" '+extra+'>'+esc(value)+'</textarea></label>';
+export const checkbox=(label,name,checked=true)=>'<label class="check"><input type="checkbox" name="'+esc(name)+'" '+(checked?'checked':'')+'> '+esc(label)+'</label>';
+export const modalActions=(label='Guardar')=>'<div class="dialog-actions">'+btn('Cancelar','type="button" data-dismiss','ghost')+btn(label,'type="submit"','primary','check')+'</div>';
+export function bindModal(fn){const f=$('#modal form');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;try{await fn(formData(f),f)}catch(err){toast(err.message,true)}finally{if(b.isConnected)b.disabled=false}}}
+document.addEventListener('click',e=>{if(e.target.hasAttribute('data-dismiss')||e.target.closest('button[data-dismiss]'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').childElementCount)closeModal();if(e.key==='Tab'&&$('#modal').childElementCount){const a=$$('#modal button:not(:disabled),#modal input:not([type=hidden]),#modal select,#modal textarea,#modal a[href]');if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1)?.focus()}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0]?.focus()}}});
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.dataset.fallback){e.target.dataset.fallback='1';e.target.src=pic(7518746,800)}},true);
