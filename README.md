@@ -12,7 +12,7 @@ La web inicial de la competencia se conserva en `/studio` y su panel anterior en
 - `firestore.rules`: reglas cliente deny-all; todo acceso se valida en la API con ID tokens y roles de tenant.
 
 ## Ejecutar
-Node 22+.
+Node 24.x (fijado en package.json).
 ```bash
 npm ci
 npm test
@@ -25,6 +25,7 @@ Abra http://localhost:4173 . Si ninguna variable de Firebase está configurada, 
 1. Crear un proyecto Firebase dedicado exclusivamente a FERRO OS. Crear Firestore en modo producción y activar Firebase Authentication con Google. Añadir el dominio real de Vercel a Authorized domains. No reutilizar la base de ACOS/XARCON.
 2. Crear una app web Firebase y copiar los valores de proyecto/API key/authDomain/appId a las variables de Vercel (ver `.env.example`).
 3. Crear una cuenta de servicio con permisos mínimos suficientes para Firestore y verificación/revocación de Auth. Guardar el correo y la clave privada solo como variables sensibles de Vercel. **Nunca pegar la clave en el chat ni en Git.** Si usas un JSON, extraer client_email y private_key localmente. La API normaliza los saltos de línea escapados de la clave.
+   En Vercel Production configurar también `NODE_OPTIONS=--experimental-require-module` (opción documentada por Vercel para compatibilidad del módulo ESM `jose` con `jwks-rsa` en Firebase Admin 14.x); no es una credencial.
 4. Publicar `firestore.rules` del repositorio en el proyecto dedicado. Regla de acceso directo: denegar al cliente; no abrir lecturas públicas de los datos privados. La API Admin valida los roles.
 5. Desplegar de nuevo. Acceder con Google a /dashboard y crear un negocio de prueba usando datos ficticios. Verificar que /api/ferro?action=config devuelve mode=live. Registrar una cita desde otro navegador, aprobarla y comprobar el bloqueo de disponibilidad.
 6. Crear manualmente `platformAdmins/{UID}` en Firestore, con `active: true` (booleano), solo para el usuario titular de XARCON. El UID debe obtenerse de Authentication después de que haya iniciado sesión. No habilitar autoasignación. /control se autoriza en el servidor mediante ese documento.
