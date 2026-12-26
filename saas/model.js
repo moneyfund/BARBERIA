@@ -43,13 +43,38 @@ export function getSlots(tenant,{date,serviceId,barberId},locks=[],now=new Date(
  return out;
 }
 export function transitionAllowed(before,after){return ({pending:['approved','rejected','cancelled'],approved:['completed','cancelled'],rejected:[],cancelled:[],completed:[]}[before]||[]).includes(after)}
-export function safeImage(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
+export const DEPARTMENTS=['Boaco','Carazo','Chinandega','Chontales','Costa Caribe Norte','Costa Caribe Sur','Estelí','Granada','Jinotega','León','Madriz','Managua','Masaya','Matagalpa','Nueva Segovia','Río San Juan','Rivas'];
+export const FONT_STYLES={editorial:'Editorial',modern:'Moderna',classic:'Clásica',bold:'Urbana'};
+export const HERO_STYLES={editorial:'Editorial',center:'Centrada'};
+export function departmentOf(value){
+ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const v=norm(value);return DEPARTMENTS.find(d=>v===norm(d)||v.includes(norm(d)+',')||v.includes(norm(d)+' ·'))||'';
+}
+export function locationDetail(value,department){
+ const v=cleanText(value,140);
+ return !v||v==='Nicaragua'||v===department||v===department+', Nicaragua'||v===department+' · Nicaragua'?'':v;
+}
+export function placeLabel(department,detail){
+ const d=DEPARTMENTS.includes(department)?department:'',v=locationDetail(detail,d);
+ return [v,d].filter(Boolean).join(' · ');
+}
+export function brandDesign(b={}){
+ return {font:Object.hasOwn(FONT_STYLES,b.font)?b.font:'editorial',layout:Object.hasOwn(HERO_STYLES,b.layout)?b.layout:'editorial',
+  cta:cleanText(b.cta,35)||'Reservar cita',gallery:b.gallery!==false,water:b.water!==false,
+  department:DEPARTMENTS.includes(b.department)?b.department:departmentOf(b.location),
+  visitImage:safeImage(b.visitImage)};
+}
+export function safeImage(s){
+ // Only the local browser demo can contain small, canvas-generated raster images.
+ if(typeof window!=='undefined'&&typeof s==='string'&&s.length<=1000000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s))return s;
+ try{const u=new URL(s);return s.length<=2048&&u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
+}
 export function cleanText(v,max=120){return String(v??'').trim().slice(0,max)}
 export function normalizePhone(v){const d=String(v??'').replace(/\D/g,'');return d.length===8?'505'+d:d}
-export function makeTenant({slug,name,plan='professional',ownerUid='',ownerEmail='',now=Date.now()}){
- return {slug,name:cleanText(name,70),ownerUid,ownerEmail,plan:PLANS[plan]?plan:'professional',status:'trial',createdAt:now,trialEnd:now+14*864e5,
-  branding:{headline:'El estilo es actitud.',description:'Cortes de precisión. Una experiencia hecha a tu medida.',accent:'#c8a86b',hero:pic(7518746,1600),logo:'',theme:'dark',whatsapp:'',location:'Nicaragua'},
-  schedule:{...DEFAULT_SCHEDULE,days:[...DEFAULT_SCHEDULE.days]},services:DEFAULT_SERVICES.map(x=>({...x})),barbers:[{id:'barber-1',name:'Profesional principal',specialty:'Cortes y barba',branchId:'main',active:true}],branches:[{id:'main',name:'Sede principal',address:'Nicaragua',active:true}],planRequest:null};
+export function makeTenant({slug,name,plan='professional',ownerUid='',ownerEmail='',department='',now=Date.now()}){
+ return {slug,name:cleanText(name,70),ownerUid,ownerEmail,plan:Object.hasOwn(PLANS,plan)?plan:'professional',status:'trial',createdAt:now,trialEnd:now+14*864e5,
+  branding:{headline:'El estilo es actitud.',description:'Cortes de precisión. Una experiencia hecha a tu medida.',accent:'#c8a86b',hero:pic(7518746,1600),logo:'',theme:'dark',whatsapp:'',location:'',department:DEPARTMENTS.includes(department)?department:'',font:'editorial',layout:'editorial',cta:'Reservar cita',gallery:true,water:true,visitImage:''},
+  schedule:{...DEFAULT_SCHEDULE,days:[...DEFAULT_SCHEDULE.days]},services:DEFAULT_SERVICES.map(x=>({...x})),barbers:[{id:'barber-1',name:'Profesional principal',specialty:'Cortes y barba',branchId:'main',image:'',active:true}],branches:[{id:'main',name:'Sede principal',address:'',department:DEPARTMENTS.includes(department)?department:'',active:true}],planRequest:null};
 }
 export function publicTenant(t){return {slug:t.slug,name:t.name,branding:t.branding,schedule:t.schedule,services:t.services.filter(x=>x.active),barbers:t.barbers.filter(x=>x.active),branches:t.branches.filter(x=>x.active),status:t.status,trialEnd:t.trialEnd}}
 export function validateBooking(t,p,locks,now=new Date()){

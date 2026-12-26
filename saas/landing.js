@@ -14,7 +14,7 @@ export function renderLanding(mode){
  const demo=mode!=='live';
  document.title='FERRO OS — Software para barberías';
  return `<div class="landing refined-landing">
- <header class="landing-nav"><div class="container nav-inner">${logo()}<nav aria-label="Navegación principal"><a href="#producto">Producto</a><a href="#funciones">Funciones</a><a href="#planes">Precios</a></nav><div class="nav-cta"><a href="/dashboard" class="login-link">Ingresar</a>${link(demo?'Explorar':'Empezar','/dashboard','primary')}</div><button class="mobile-menu" data-mobile-menu aria-label="Abrir menú" aria-expanded="false">${icon('menu',22)}</button></div></header>
+ <header class="landing-nav"><div class="container nav-inner">${logo()}<nav aria-label="Navegación principal"><a href="#producto">Producto</a><a href="#funciones">Funciones</a><a href="#planes">Precios</a></nav><div class="nav-cta"><a href="/dashboard" class="login-link">Ingresar</a>${link(demo?'Explorar':'Empezar','/dashboard?new=1','primary')}</div><button class="mobile-menu" data-mobile-menu aria-label="Abrir menú" aria-expanded="false">${icon('menu',22)}</button></div></header>
  <main>
  <section class="film" aria-label="FERRO OS">
   <div class="film-layer" aria-hidden="true">
@@ -27,7 +27,7 @@ export function renderLanding(mode){
     <div class="overline">Software para barberías</div>
     <h1>Tu barbería,<br><em>en orden.</em></h1>
     <p>Reservas, clientes y equipo.<br>Todo bajo el mismo techo.</p>
-    <div class="film-links">${link(demo?'Probar plataforma':'Empezar gratis','/dashboard','primary big','forward')}${link('Ver una barbería',sample,'outline big')}</div>
+    <div class="film-links">${link(demo?'Probar plataforma':'Empezar gratis','/dashboard?new=1','primary big','forward')}${link('Ver una barbería',sample,'outline big')}</div>
     <small>14 días de prueba <i></i> Sin tarjeta</small>
    </div>
    <div class="film-foot">
@@ -44,7 +44,7 @@ export function renderLanding(mode){
  </section>
  <section id="producto" class="container section editorial-product"><div class="section-intro"><div><h2>Del enlace <em>al sillón.</em></h2></div><p>El cliente reserva en tu web. Tú gestionas cada cita desde FERRO.</p></div><div class="editorial-product-grid"><article class="product-photo-card"><img src="${assetPhoto(pic(34865582,1200))}" alt="Interior de una barbería" loading="lazy" referrerpolicy="no-referrer"><div><h3>Tu web.</h3><p>Un catálogo que puedes compartir con tus clientes.</p>${link('Ver ejemplo',sample,'light-btn')}</div></article><article class="product-ops-card"><div><h3>Tu panel.</h3><p>Confirma citas y organiza el trabajo de tu equipo.</p></div><div class="ops-preview">${[['calendar','Hoy','3 citas'],['inbox','Por confirmar','1 solicitud'],['razor','Servicios','6 publicados']].map(([i,t,v])=>'<div><span>'+icon(i,21)+'</span><strong>'+t+'</strong><small>'+v+'</small></div>').join('')}</div>${link('Abrir el panel','/dashboard','dark-btn')}</article></div></section>
  <section id="funciones" class="container section editorial-features"><div class="section-intro"><h2>El día a día <em>del estudio.</em></h2></div><div class="editorial-feature-grid">${features.map(([i,t,d])=>'<article><span>'+icon(i,24)+'</span><div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></section>
- <section id="planes" class="pricing-section refined-pricing"><div class="container section"><div class="section-intro"><h2>Elige <em>tu plan.</em></h2><p>14 días de prueba. Precios mensuales en USD.</p></div><div class="pricing-grid">${Object.entries(PLANS).map(([k,p])=>'<article class="price-card '+(k==='professional'?'recommended':'')+'"><h3>'+p.name+'</h3><div class="price">'+usd(p.price)+'<small>/ mes</small></div><ul>'+p.features.map(f=>'<li>'+icon('check',17)+esc(f)+'</li>').join('')+'</ul>'+link('Elegir '+p.name,'/dashboard?plan='+k,k==='professional'?'primary':'outline','arrow')+'</article>').join('')}</div><p class="pricing-note">Activación manual · Sin cobros automáticos.</p></div></section>
- <section class="container bottom-cta"><h2>Abre las puertas<br><em>de tu barbería.</em></h2>${link('Crear mi barbería','/dashboard','primary big')}</section>
- </main><footer class="landing-footer"><div class="container">${logo()}<a href="/dashboard">Ingresar</a><a href="/control">Administración</a><a href="https://xarcontech.com" target="_blank" rel="noopener">Desarrollado por XARCON TECH ↗</a></div></footer></div>`;
+ <section id="planes" class="pricing-section refined-pricing"><div class="container section"><div class="section-intro"><h2>Elige <em>tu plan.</em></h2><p>14 días de prueba. Precios mensuales en USD.</p></div><div class="pricing-grid">${Object.entries(PLANS).map(([k,p])=>'<article class="price-card '+(k==='professional'?'recommended':'')+'"><h3>'+p.name+'</h3><div class="price">'+usd(p.price)+'<small>/ mes</small></div><ul>'+p.features.map(f=>'<li>'+icon('check',17)+esc(f)+'</li>').join('')+'</ul>'+link('Elegir '+p.name,'/dashboard?new=1&plan='+k,k==='professional'?'primary':'outline','arrow')+'</article>').join('')}</div><p class="pricing-note">Activación manual · Sin cobros automáticos.</p></div></section>
+ <section class="container bottom-cta"><h2>Abre las puertas<br><em>de tu barbería.</em></h2>${link('Crear mi barbería','/dashboard?new=1','primary big')}</section>
+ </main><footer class="landing-footer"><div class="container">${logo()}<a href="/dashboard">Ingresar</a><a href="https://xarcontech.com" target="_blank" rel="noopener">Desarrollado por XARCON TECH ↗</a></div></footer></div>`;
 }

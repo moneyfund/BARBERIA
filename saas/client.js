@@ -1,4 +1,4 @@
-import {PLANS,makeTenant,publicTenant,usable,getSlots,validateBooking,transitionAllowed,today,shiftDate,isSlug,limits,cleanText,normalizePhone,safeImage,pic} from './model.js';
+import {PLANS,makeTenant,publicTenant,usable,getSlots,validateBooking,transitionAllowed,today,shiftDate,isSlug,limits,cleanText,normalizePhone,safeImage,pic,brandDesign,DEPARTMENTS} from './model.js';
 const KEY='ferro.saas.demo.v2';
 let mode='loading',appAuth=null,authMod=null,appCheck=null,checkMod=null,currentUser=null,config=null;
 const uid=()=>crypto.randomUUID();
@@ -10,24 +10,27 @@ const seed=()=>{
  return {tenants:{ferro:a,distrito:b},appointments:{ferro:appointments,distrito:[]}};
 };
 function readDemo(){try{let d=JSON.parse(localStorage.getItem(KEY));if(d?.tenants)return d}catch{}const d=seed();writeDemo(d);return d}
-function writeDemo(d){localStorage.setItem(KEY,JSON.stringify(d))}
+function writeDemo(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch{throw Error('El almacenamiento de la demo está lleno. Reduce el tamaño de las imágenes o utiliza una cuenta real.')}}
 const err=m=>{throw Error(m)};
+const demoOwns=t=>!!t&&!['ferro','distrito'].includes(t.slug);
+
 function demoApi(action,p={}){
  const d=readDemo(),t=d.tenants[p.slug],as=d.appointments[p.slug]||[],now=Date.now();
- if(action==='workspaces')return {workspaces:Object.values(d.tenants).map(t=>({slug:t.slug,name:t.name,role:'owner',plan:t.plan,status:t.status})),platform:true,user:{name:'Norvin · Demo',email:'demo@example.invalid'}};
+ if(action==='workspaces')return {workspaces:Object.values(d.tenants).filter(demoOwns).map(t=>({slug:t.slug,name:t.name,role:'owner',plan:t.plan,status:t.status})),platform:false,user:{name:'Mi cuenta de prueba',email:'demo@example.invalid'}};
  if(action==='create'){if(!isSlug(p.slug)||d.tenants[p.slug])err('La dirección no está disponible.');if(!p.name.trim())err('Nombre requerido.');d.tenants[p.slug]=makeTenant(p);d.appointments[p.slug]=[];writeDemo(d);return {slug:p.slug}}
- if(action==='platformList')return {tenants:Object.values(d.tenants).map(t=>({...t,barbers:t.barbers.filter(x=>x.active).length,branches:t.branches.filter(x=>x.active).length}))};
+ if(action.startsWith('platform'))err('Acceso exclusivo de administración de plataforma.');
  if(!t)err('Barbería no encontrada en esta sesión de demostración.');
  if(action==='shop')return {shop:publicTenant(t),available:usable(t)};
  if(action==='slots')return {slots:getSlots(t,p,as.filter(a=>a.date===p.date&&a.barberId===p.barberId))};
  if(action==='book'){const a=validateBooking(t,p,as.filter(a=>a.date===p.date&&a.barberId===p.barberId));a.id=uid();as.unshift(a);d.appointments[p.slug]=as;writeDemo(d);return {booking:a}}
+ if(!demoOwns(t))err('No tienes acceso a este espacio.');
+ if(action==='upload'){if(!usable(t))err('La membresía requiere renovación.');const url='data:'+p.mime+';base64,'+p.content;if(!safeImage(url))err('Imagen no válida o demasiado grande.');return {url}}
  if(action==='dashboard')return {tenant:t,member:{role:'owner',name:'Demo'},appointments:as,members:[{id:'demo-owner',name:'Propietario de prueba',email:'demo@example.invalid',role:'owner',active:true}]};
- if(action==='platformUpdate'){if(t.barbers.filter(x=>x.active).length>PLANS[p.plan].barbers||t.branches.filter(x=>x.active).length>PLANS[p.plan].branches)err('El negocio supera los límites del plan.');t.plan=p.plan;t.status=p.status;t.planRequest=null;if(p.extendTrial)t.trialEnd=now+14*864e5}
- else if(action==='planRequest')t.planRequest={plan:p.plan,at:now};
+ if(action==='planRequest')t.planRequest={plan:p.plan,at:now};
  else {if(!usable(t))err('La membresía requiere renovación.');if(action==='appointmentStatus'){const a=as.find(a=>a.id===p.id);if(!a||!transitionAllowed(a.status,p.status))err('Estado inválido.');if(p.status==='completed'&&a.date>today())err('No puedes completar una cita futura.');a.status=p.status}
- else if(action==='branding'){t.name=cleanText(p.name,70);t.branding={...p.branding,hero:safeImage(p.branding.hero)||t.branding.hero,logo:safeImage(p.branding.logo),whatsapp:normalizePhone(p.branding.whatsapp)}}
+ else if(action==='branding'){t.name=cleanText(p.name,70);t.branding={...p.branding,...brandDesign(p.branding),hero:safeImage(p.branding.hero)||t.branding.hero,logo:safeImage(p.branding.logo),whatsapp:normalizePhone(p.branding.whatsapp)}}
  else if(action==='schedule'){if(!p.days.length||p.open>=p.close)err('Horario inválido.');t.schedule={days:p.days,open:p.open,close:p.close}}
- else if(['service','barber','branch'].includes(action)){const key={service:'services',barber:'barbers',branch:'branches'}[action];const a={...p,id:p.id||uid()};delete a.slug;
+ else if(['service','barber','branch'].includes(action)){const key={service:'services',barber:'barbers',branch:'branches'}[action];const a={...p,id:p.id||uid()};delete a.slug;if(key==='barbers'||key==='services')a.image=safeImage(a.image);if(key==='branches'&&!DEPARTMENTS.includes(a.department))a.department='';
   if(!a.name?.trim())err('Nombre requerido.');const list=[...t[key].filter(x=>x.id!==a.id),a];if(key==='barbers'&&list.filter(x=>x.active).length>limits(t).barbers)err('Límite de profesionales del plan.');if(key==='branches'&&list.filter(x=>x.active).length>limits(t).branches)err('Límite de sucursales del plan.');if(key==='branches'&&!a.active&&t.barbers.some(b=>b.active&&b.branchId===a.id))err('Reasigna sus profesionales primero.');t[key]=list}
  else if(action==='invite'||action==='acceptInvite'||action==='memberRevoke')err('Las invitaciones reales requieren Firebase y una cuenta verificada.');
  else err('Acción no disponible.');

@@ -1,7 +1,7 @@
 import {createHash,randomUUID,randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-import {PLANS,isSlug,makeTenant,publicTenant,usable,limits,getSlots,validateBooking,transitionAllowed,today,shiftDate,validDate,validTime,tm,cleanText,normalizePhone,safeImage} from '../saas/model.js';
+import {PLANS,isSlug,makeTenant,publicTenant,usable,limits,getSlots,validateBooking,transitionAllowed,today,shiftDate,validDate,validTime,tm,cleanText,normalizePhone,safeImage,DEPARTMENTS,brandDesign} from '../saas/model.js';
 const env=process.env;
 const configured=()=>['PROJECT_ID','API_KEY','AUTH_DOMAIN','APP_ID','CLIENT_EMAIL','PRIVATE_KEY'].every(k=>Boolean(env['FERRO_FIREBASE_'+k]));
 const credentials=()=>({projectId:env.FERRO_FIREBASE_PROJECT_ID,clientEmail:env.FERRO_FIREBASE_CLIENT_EMAIL,privateKey:env.FERRO_FIREBASE_PRIVATE_KEY?.replace(/\\n/g,'\n')});
@@ -14,7 +14,7 @@ async function sdk(){
   const {getAuth}=require('firebase-admin/auth');
   const {getAppCheck}=require('firebase-admin/app-check');
   const app=getApps()[0]||initializeApp({credential:cert(credentials())});
-  return {db:getFirestore(app),auth:getAuth(app),appCheck:getAppCheck(app)};
+  return {app,db:getFirestore(app),auth:getAuth(app),appCheck:getAppCheck(app)};
  })().catch(e=>{sdkPromise=null;throw e});
  return sdkPromise;
 }
@@ -24,7 +24,7 @@ const hash=v=>createHash('sha256').update(String(v)).digest('hex');
 const idOk=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(v);
 const tenantRef=(db,slug)=>db.collection('tenants').doc(slug);
 const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
-const getBody=req=>{let b=req.body;if(typeof b==='string'){try{b=JSON.parse(b)}catch{fail(400,'JSON inválido.')}}if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Solicitud inválida.');if(JSON.stringify(b).length>40000)fail(413,'Solicitud demasiado grande.');return b};
+const getBody=(req,action)=>{let b=req.body;if(typeof b==='string'){try{b=JSON.parse(b)}catch{fail(400,'JSON inválido.')}}if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Solicitud inválida.');if(JSON.stringify(b).length>(action==='upload'?1050000:40000))fail(413,'Solicitud demasiado grande.');return b};
 const checkSlug=slug=>{if(!isSlug(slug))fail(400,'Identificador de barbería inválido.');return slug};
 async function identity(req,s){
  const token=(req.headers.authorization||'').match(/^Bearer ([^\s]+)$/)?.[1];
@@ -32,7 +32,7 @@ async function identity(req,s){
  try{const u=await s.auth.verifyIdToken(token,true);if(!u.email||u.email_verified!==true)fail(403,'Verifica tu correo electrónico.');return {uid:u.uid,email:u.email.toLowerCase(),name:u.name||u.email.split('@')[0]}}catch(e){if(e instanceof ApiError)throw e;fail(401,'Sesión inválida o expirada.')}
 }
 async function requirePlatform(db,uid){const d=await db.collection('platformAdmins').doc(uid).get();if(!d.exists||d.data().active!==true)fail(403,'Acceso exclusivo de administración de plataforma.')}
-async function membership(db,slug,user,roles=null,transaction=null){
+export async function membership(db,slug,user,roles=null,transaction=null){
  const ref=tenantRef(db,checkSlug(slug));const get=p=>transaction?transaction.get(p):p.get();
  const [t,m]=await Promise.all([get(ref),get(ref.collection('members').doc(user.uid))]);
  if(!t.exists||!m.exists||m.data().active!==true)fail(403,'No tienes acceso a este negocio.');
@@ -42,13 +42,14 @@ async function membership(db,slug,user,roles=null,transaction=null){
 function tenantLive(t){if(!usable(t))fail(409,'La suscripción requiere renovación.')}
 function lockId(barber,date){if(!idOk(barber)||!validDate(date))fail(400,'Fecha o profesional inválido.');return barber+'_'+date}
 function audit(tx,ref,actor,action,extra={}){tx.set(ref.collection('audit').doc(),{actor,action,at:Date.now(),...extra})}
-function validPlan(p){if(!PLANS[p])fail(400,'Plan inválido.');return p}
+function validPlan(p){if(!Object.hasOwn(PLANS,p))fail(400,'Plan inválido.');return p}
 const arrayUpsert=(xs,item)=>[...xs.filter(x=>x.id!==item.id),item];
 function cleanSchedule(p){const days=[...new Set((Array.isArray(p.days)?p.days:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort();if(!days.length||!validTime(p.open)||!validTime(p.close)||tm(p.close)-tm(p.open)<30)fail(400,'Jornada laboral inválida.');return {days,open:p.open,close:p.close}}
-function cleanBrand(p,old){const accent=/^#[0-9a-f]{6}$/i.test(p.accent||'')?p.accent:old.accent;return {headline:cleanText(p.headline,100)||old.headline,description:cleanText(p.description,300),accent,hero:safeImage(p.hero)||old.hero,logo:safeImage(p.logo),theme:p.theme==='light'?'light':'dark',whatsapp:normalizePhone(p.whatsapp).slice(0,15),location:cleanText(p.location,120)}}
+function checkedDepartment(v){if(v&&!DEPARTMENTS.includes(v))fail(400,'Selecciona un departamento válido.');return DEPARTMENTS.includes(v)?v:''}
+function cleanBrand(p,old){const design=brandDesign({...old,...p});checkedDepartment(p.department);const accent=/^#[0-9a-f]{6}$/i.test(p.accent||'')?p.accent:old.accent;return {...design,headline:cleanText(p.headline,100)||old.headline,description:cleanText(p.description,300),accent,hero:safeImage(p.hero)||old.hero,logo:safeImage(p.logo),theme:p.theme==='light'?'light':'dark',whatsapp:normalizePhone(p.whatsapp).slice(0,15),location:cleanText(p.location,120)}}
 function cleanService(p){const price=Number(p.price),duration=Number(p.duration);if(!cleanText(p.name,70)||!Number.isFinite(price)||price<0||price>100000||!Number.isInteger(duration)||duration<15||duration>240||duration%15)fail(400,'Servicio inválido: revisa nombre, precio y duración.');return {id:idOk(p.id)?p.id:randomUUID(),name:cleanText(p.name,70),description:cleanText(p.description,300),category:cleanText(p.category,40)||'Servicios',price:Math.round(price*100)/100,duration,image:safeImage(p.image),active:p.active!==false}}
-function cleanBarber(p,t){if(!cleanText(p.name,70)||!t.branches.some(b=>b.id===p.branchId&&b.active))fail(400,'Profesional o sucursal inválidos.');return {id:idOk(p.id)?p.id:randomUUID(),name:cleanText(p.name,70),specialty:cleanText(p.specialty,90),branchId:p.branchId,active:p.active!==false}}
-function cleanBranch(p){if(!cleanText(p.name,70))fail(400,'Nombre de sucursal requerido.');return {id:idOk(p.id)?p.id:randomUUID(),name:cleanText(p.name,70),address:cleanText(p.address,140),active:p.active!==false}}
+function cleanBarber(p,t){if(!cleanText(p.name,70)||!t.branches.some(b=>b.id===p.branchId&&b.active))fail(400,'Profesional o sucursal inválidos.');return {id:idOk(p.id)?p.id:randomUUID(),name:cleanText(p.name,70),specialty:cleanText(p.specialty,90),branchId:p.branchId,image:safeImage(p.image),active:p.active!==false}}
+function cleanBranch(p){if(!cleanText(p.name,70))fail(400,'Nombre de sucursal requerido.');return {id:idOk(p.id)?p.id:randomUUID(),name:cleanText(p.name,70),address:cleanText(p.address,140),department:checkedDepartment(p.department),active:p.active!==false}}
 async function publicGuard(req,s){if(env.FERRO_APP_CHECK_SITE_KEY){const token=req.headers['x-firebase-appcheck'];if(!token)fail(403,'Verificación de seguridad requerida.');try{await s.appCheck.verifyToken(token)}catch{fail(403,'Verificación de seguridad inválida.')}}}
 async function publicAction(req,s,action,slug,p){
  const {db}=s;const ref=tenantRef(db,checkSlug(slug));
@@ -85,7 +86,7 @@ async function createTenant(db,user,p){
   const [current,userDoc]=await Promise.all([tx.get(ref),tx.get(u)]);
   if(current.exists)fail(409,'Esta dirección ya está ocupada.');
   if((userDoc.data()?.ownedCount||0)>=3)fail(409,'Límite inicial de tres negocios por cuenta.');
-  const t=makeTenant({slug,name,plan,ownerUid:user.uid,ownerEmail:user.email});tx.set(ref,t);
+  const t=makeTenant({slug,name,plan,department:checkedDepartment(p.department),ownerUid:user.uid,ownerEmail:user.email});tx.set(ref,t);
   tx.set(ref.collection('members').doc(user.uid),{role:'owner',active:true,email:user.email,name:user.name,createdAt:Date.now()});
   tx.set(u,{ownedCount:(userDoc.data()?.ownedCount||0)+1},{merge:true});
   tx.set(u.collection('workspaces').doc(slug),{slug,role:'owner',name});
@@ -93,9 +94,9 @@ async function createTenant(db,user,p){
   return {slug};
  });
 }
-async function workspaces(db,user){
+export async function workspaces(db,user){
  const u=db.collection('users').doc(user.uid);const [w,pa]=await Promise.all([u.collection('workspaces').limit(100).get(),db.collection('platformAdmins').doc(user.uid).get()]);const result=[];
- for(const d of w.docs){const slug=d.id,ref=tenantRef(db,slug);const [t,m]=await Promise.all([ref.get(),ref.collection('members').doc(user.uid).get()]);if(t.exists&&m.data()?.active===true)result.push({slug,name:t.data().name,role:m.data().role,plan:t.data().plan,status:t.data().status});}
+ for(const d of w.docs){const slug=d.id,ref=tenantRef(db,slug);const [t,m]=await Promise.all([ref.get(),ref.collection('members').doc(user.uid).get()]);if(t.exists&&m.data()?.active===true&&['owner','manager','barber'].includes(m.data().role)&&(t.data().plan!=='essential'||m.data().role==='owner'))result.push({slug,name:t.data().name,role:m.data().role,plan:t.data().plan,status:t.data().status});}
  return {workspaces:result,platform:pa.data()?.active===true,user:{email:user.email,name:user.name}};
 }
 async function acceptInvite(db,user,p){
@@ -110,6 +111,44 @@ async function acceptInvite(db,user,p){
   tx.set(mref,{role:i.role,barberId:i.barberId||null,active:true,email:user.email,name:user.name,createdAt:Date.now()});
   tx.set(u.collection('workspaces').doc(i.slug),{slug:i.slug,role:i.role,name:t.name});tx.update(iref,{used:true,usedAt:Date.now(),usedBy:user.uid});audit(tx,ref,user.uid,'member.accepted');return {slug:i.slug};
  });
+}
+// Raster uploads are authorized against the tenant before touching Storage. No
+// client may choose its own object path or supply a public ACL.
+export function decodeUpload(p){
+ const mime=p.mime,content=p.content;
+ if(!['image/webp','image/jpeg','image/png'].includes(mime)||typeof content!=='string'||content.length>1000000||content.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(content))fail(400,'Formato de imagen no válido.');
+ const bytes=Buffer.from(content,'base64');
+ if(bytes.length<16||bytes.length>700000)fail(413,'La imagen optimizada debe pesar menos de 700 KB.');
+ const matches=mime==='image/webp'?bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP':mime==='image/png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+ if(!matches)fail(400,'El contenido no corresponde al formato de imagen.');
+ return {bytes,mime,ext:{'image/webp':'webp','image/jpeg':'jpg','image/png':'png'}[mime]};
+}
+async function uploadImage(s,user,slug,p){
+ const {db}=s;const {ref,tenant}=await membership(db,slug,user,['owner','manager']);tenantLive(tenant);
+ const {bytes,mime,ext}=decodeUpload(p);
+ // Public marketing assets only. Limit daily ingestion and isolate object keys.
+ const rate=ref.collection('rate').doc('media_'+today());
+ await db.runTransaction(async tx=>{
+  const {tenant:t}=await membership(db,slug,user,['owner','manager'],tx);tenantLive(t);
+  const n=(await tx.get(rate)).data()?.count||0;
+  if(n>=60)fail(429,'Límite diario de imágenes alcanzado. Intenta mañana.');
+  tx.set(rate,{count:n+1,expiresAt:new Date(Date.now()+2*864e5)});
+ });
+ const {getStorage,getDownloadURL}=require('firebase-admin/storage');
+ const keys=env.FERRO_FIREBASE_STORAGE_BUCKET?[env.FERRO_FIREBASE_STORAGE_BUCKET]:[env.FERRO_FIREBASE_PROJECT_ID+'.firebasestorage.app',env.FERRO_FIREBASE_PROJECT_ID+'.appspot.com'];
+ const path='tenants/'+slug+'/public/'+randomUUID()+'.'+ext;
+ for(const bucket of keys){
+  const file=getStorage(s.app).bucket(bucket).file(path);
+  try{
+   await file.save(bytes,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:mime,cacheControl:'public, max-age=31536000, immutable',metadata:{firebaseStorageDownloadTokens:randomUUID()}}});
+   return {url:await getDownloadURL(file)};
+  }catch(e){
+   if(Number(e.code)===404)continue;
+   console.error('FERRO media:',e?.code||e?.name);
+   fail(503,'No se pudo guardar la imagen en Storage. Contacta al administrador de FERRO.');
+  }
+ }
+ fail(503,'Firebase Storage todavía no está habilitado para FERRO. Contacta al administrador.');
 }
 async function tenantActions(db,user,action,slug,p){
  if(action==='dashboard'){
@@ -194,10 +233,10 @@ export default async function handler(req,res){
   const action=String(req.query?.action||'');if(READ.has(action)?req.method!=='GET':req.method!=='POST')fail(405,'Método no permitido.');
   if(action==='config'){const any=Object.keys(env).some(k=>k.startsWith('FERRO_FIREBASE_')&&env[k]);return res.status(200).json({mode:configured()?'live':any?'incomplete':'demo',firebase:configured()?{apiKey:env.FERRO_FIREBASE_API_KEY,authDomain:env.FERRO_FIREBASE_AUTH_DOMAIN,projectId:env.FERRO_FIREBASE_PROJECT_ID,appId:env.FERRO_FIREBASE_APP_ID}:null,appCheckSiteKey:configured()?env.FERRO_APP_CHECK_SITE_KEY||null:null});}
   if(!configured())fail(503,'Firebase todavía no está configurado.');
-  const s=await sdk(),p=READ.has(action)?req.query:getBody(req),slug=p.slug;
+  const s=await sdk(),p=READ.has(action)?req.query:getBody(req,action),slug=p.slug;
   let result;
   if(['shop','slots','book'].includes(action))result=await publicAction(req,s,action,slug,p);
-  else {const user=await identity(req,s);if(action==='workspaces')result=await workspaces(s.db,user);else if(action==='create')result=await createTenant(s.db,user,p);else if(action==='acceptInvite')result=await acceptInvite(s.db,user,p);else if(action.startsWith('platform'))result=await platformAction(s.db,user,action,p);else result=await tenantActions(s.db,user,action,slug,p);}
+  else {const user=await identity(req,s);if(action==='workspaces')result=await workspaces(s.db,user);else if(action==='upload')result=await uploadImage(s,user,slug,p);else if(action==='create')result=await createTenant(s.db,user,p);else if(action==='acceptInvite')result=await acceptInvite(s.db,user,p);else if(action.startsWith('platform'))result=await platformAction(s.db,user,action,p);else result=await tenantActions(s.db,user,action,slug,p);}
   return res.status(200).json(result);
  }catch(e){if(!(e instanceof ApiError))console.error('FERRO API:',e?.code||e?.name||'error');if(e?.code==='ERR_REQUIRE_ESM'){const modulePath=String(e.message||'').match(/require\(\) of ES Module ([^\s]+) from ([^\s]+)/);if(modulePath)console.error('FERRO SDK module resolution:',modulePath[1],modulePath[2]);}return res.status(e instanceof ApiError?e.status:500).json({error:e instanceof ApiError?e.message:'No se pudo completar la solicitud. Inténtalo de nuevo.'});}
 }

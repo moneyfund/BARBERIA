@@ -96,7 +96,7 @@ function light(){
 export function reveal(){
  const complete=()=>{
   document.documentElement.classList.add('ready');
-  if(isPublic&&$('.film,.shop-hero'))ambientSpray(reduced);
+  if(isPublic&&$('.film,.shop-hero')&&!$('.refined-shop.no-water'))ambientSpray(reduced);
  };
  const enter=()=>{
   if(isPublic&&$('.film,.shop-hero')&&!reduced.matches){

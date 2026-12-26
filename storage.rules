@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // The FERRO API uploads with Firebase Admin after tenant authorization.
+    // Public marketing images are served by their unguessable download URLs.
+    // Block direct client listings, writes and SDK reads.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
