@@ -216,7 +216,7 @@ export function liquidReveal(curtain,reduced,done,short=false){
 }
 
 // One viewport-sized canvas follows the visitor anywhere on the public page.
-// Bounded overlapping spray jets plus a continuous field of travelling drops.
+// A quiet, single-direction current with a few drifting water droplets.
 export function ambientSpray(reduced){
  if(document.querySelector('.passing-water'))return;
  const layer=document.createElement('canvas');
@@ -228,55 +228,38 @@ export function ambientSpray(reduced){
  document.body.append(layer);
  const random=(min,max)=>min+Math.random()*(max-min);
  let width=0,height=0,dpr=1,cap=0,mobile=false;
- let particles=[],frame=0,last=0,nextBurst=0,nextDrift=0,direction=1;
+ let particles=[],frame=0,last=0,nextDrift=0;
  const enabled=()=>!reduced.matches&&!document.hidden&&!document.body.classList.contains('modal-on');
  function resize(){
   width=innerWidth;height=innerHeight;mobile=width<700;
   dpr=Math.min(devicePixelRatio||1,1.5);
   layer.width=Math.round(width*dpr);layer.height=Math.round(height*dpr);
-  cap=mobile?145:265;
+  cap=mobile?14:23;
   particles=particles.slice(-cap);
  }
  function push(p){if(particles.length<cap)particles.push(p)}
- function makeDrop(dir,y,spread,seed=false){
+ function makeDrop(seed=false){
+  // Always left to right, with a slight downward drift. No opposing jets.
   const depth=Math.random();
-  const size=depth<.14?random(15,29):depth<.59?random(5.5,13):random(2.8,6);
-  const speed=width*random(.30,.74);
-  const life=(width+100)/speed;
-  const x=dir>0?-45:width+45;
-  const age=seed?random(.2,life*.90):0;
-  const vx=dir*speed,vy=random(-65,130)+spread*random(.45,1.1),g=random(20,66);
-  push({x:x+vx*age,y:y+vy*age+g*age*age/2,vx,vy:vy+g*age,g,
-   age,life,size,alpha:random(.72,1),streak:depth>.60&&Math.random()<.50,
-   angle:random(-.7,.7),spin:random(-.8,.8)});
- }
- function burst(seed=false){
-  direction=Math.random()<.5?1:-1;
-  const y=random(.09,.80)*height;
-  const spread=height*.24;
-  const count=mobile?40:76;
-  for(let i=0;i<count;i++){
-   makeDrop(direction,y+random(-height*.12,height*.12),random(-spread,spread),seed);
-  }
+  const size=depth<.12?random(9,13):depth<.55?random(5,8):random(2.8,5);
+  const vx=width*random(.105,.17),life=(width+50)/vx;
+  const vy=height*random(.006,.014),g=random(.25,.75);
+  const age=seed?random(.08,life*.95):0;
+  const y=random(-.04,.8)*height;
+  push({x:-25+vx*age,y:y+vy*age+g*age*age/2,vx,vy:vy+g*age,g,
+   age,life,size,alpha:depth<.12?random(.28,.42):random(.32,.59),
+   streak:depth>.80&&Math.random()<.38,angle:random(-.25,.25),spin:random(-.12,.12)});
  }
  function seed(){
   particles=[];
-  burst(true);burst(true);
-  for(let i=0;i<(mobile?22:48);i++){
-   makeDrop(Math.random()<.5?1:-1,random(-.12,.84)*height,random(-50,70),true);
-  }
+  for(let i=0;i<(mobile?8:13);i++)makeDrop(true);
  }
  function draw(now){
   if(!enabled()){stop();return}
   const dt=Math.min((now-last)/1000,.05);last=now;
-  if(now>=nextBurst){
-   burst();nextBurst=now+random(650,1050);
-  }
   if(now>=nextDrift){
-   for(let i=0;i<(mobile?4:8);i++){
-    makeDrop(Math.random()<.5?1:-1,random(-.13,.88)*height,random(-80,60));
-   }
-   nextDrift=now+random(75,140);
+   makeDrop();
+   nextDrift=now+(mobile?random(850,1280):random(470,770));
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,width,height);
@@ -286,7 +269,7 @@ export function ambientSpray(reduced){
    if(p.age>=p.life||p.y>height+55||p.y<-height||p.x>width+60||p.x<-60){
     particles[i]=particles.at(-1);particles.pop();continue;
    }
-   const fade=Math.min(1,p.age/.16,(p.life-p.age)/.32);
+   const fade=Math.min(1,p.age/.75,(p.life-p.age)/.9);
    ctx.globalAlpha=p.alpha*Math.max(0,fade);
    const sprite=p.streak?trail:bead;
    const tall=p.streak?p.size*3.1:p.size*1.19;
@@ -304,7 +287,7 @@ export function ambientSpray(reduced){
   if(!enabled()){stop();return}
   if(frame)return;
   resize();seed();
-  last=performance.now();nextBurst=last+200;nextDrift=last;
+  last=performance.now();nextDrift=last+500;
   frame=requestAnimationFrame(draw);
  }
  reduced.addEventListener('change',sync);
