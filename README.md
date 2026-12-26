@@ -55,3 +55,8 @@ Essential USD 15: un profesional y una sucursal. Professional USD 29: hasta ocho
 - Añadir paginación de reportes/CRM, histórico superior a 90 días y búsqueda de plataforma a escala; la API limita a 1.000 citas por consulta y 500 negocios en control. El panel usa 90 días previos y 60 futuros por defecto. Tiempo local Managua.
 - Implementar impuestos/contabilidad, copias de seguridad, eliminación/exportación de datos y política de retención antes de procesar PII real.
 - Revisar los límites de plan por módulo e incluir soporte comercial; los límites de profesionales/sucursales ya se aplican en servidor.
+
+## Experiencia de uso y recursos visuales
+- Navegación inferior en pantallas pequeñas, menú de módulos complementarios, tablas en tarjetas, agenda en vista de citas u horarios y confirmación de reservas en dos pasos.
+- La ruta `/shop?preview=1` es un catálogo explícitamente ilustrativo. No envía reservas ni altera Firestore.
+- Fotografías de referencia de [Pexels](https://www.pexels.com/license/), servidas localmente desde `assets/` para mejorar disponibilidad y rendimiento: 7518746, 34865582, 7447132, 19287848, 5568407, 4625641, 7697364 (corte infantil, RDNE Stock project) y 7447152 (corte con tijera, Gustavo Fring). No representan negocios, clientes ni empleados reales de FERRO. Las URLs de fotografías personalizadas de cada negocio se conservan.

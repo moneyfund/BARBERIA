@@ -8,12 +8,12 @@ export const ACTIVE=['pending','approved','completed'];
 export const TZ='America/Managua';
 export const pic=(id,w=1000)=>'https://images.pexels.com/photos/'+id+'/pexels-photo-'+id+'.jpeg?auto=compress&cs=tinysrgb&w='+w;
 export const DEFAULT_SERVICES=[
- {id:'signature',name:'Corte Signature',description:'Consulta, corte preciso a máquina o tijera y acabado profesional.',price:250,duration:45,image:pic(7518746),active:true,category:'Cabello'},
+ {id:'signature',name:'Corte Signature',description:'Consulta, corte preciso a máquina o tijera y acabado profesional.',price:250,duration:45,image:pic(7447152),active:true,category:'Cabello'},
  {id:'fade',name:'Fade & degradado',description:'Transición progresiva, contornos definidos y terminación a detalle.',price:280,duration:45,image:pic(7447132),active:true,category:'Cabello'},
  {id:'beard',name:'Perfilado de barba',description:'Simetría, contorno y acabado con productos de cuidado.',price:150,duration:30,image:pic(19287848),active:true,category:'Barba'},
  {id:'ritual',name:'Afeitado clásico',description:'Toalla caliente, navaja y loción calmante.',price:180,duration:30,image:pic(5568407),active:true,category:'Barba'},
  {id:'full',name:'Corte + barba',description:'El ritual completo: corte, barba, lavado y styling.',price:400,duration:75,image:pic(4625641),active:true,category:'Experiencia'},
- {id:'kids',name:'Corte infantil',description:'Una atención cómoda y paciente para los pequeños.',price:180,duration:30,image:'',active:true,category:'Cabello'}
+ {id:'kids',name:'Corte infantil',description:'Una atención cómoda y paciente para los pequeños.',price:180,duration:30,image:pic(7697364),active:true,category:'Cabello'}
 ];
 export const DEFAULT_SCHEDULE={days:[1,2,3,4,5,6],open:'09:00',close:'19:00'};
 export const isSlug=s=>typeof s==='string'&&/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/.test(s)&&s.length>=3&&!['admin','dashboard','control','api','shop','studio','ferro-demo'].includes(s);
