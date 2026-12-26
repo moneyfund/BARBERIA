@@ -19,26 +19,58 @@ body{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
  .side-nav button:hover svg,.icon-btn:hover svg{transform:scale(1.1)}
  .btn:hover:not(:disabled){transform:translateY(-2px)}
 }
-/* Single pass intro */
-#curtain{--beat:850ms;position:fixed;inset:0;display:grid;place-items:center;z-index:9999;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#24493c,#0e2721 45%,#071814);overflow:hidden;animation:escape 1s 5s forwards}
-#curtain .stamp{display:grid;justify-items:center;gap:15px;color:#f8e2b8;font:700 11px var(--h);letter-spacing:.32em;animation:focus-in var(--beat) var(--ease) both}
+/* The nozzle, trigger and both passes of mist share one animation clock. */
+#curtain{--beat:850ms;position:fixed;inset:0;display:grid;place-items:center;z-index:9999;pointer-events:none;background:radial-gradient(ellipse at 51% 44%,#24493c,#0e2721 45%,#071814);overflow:hidden;animation:escape 1s 5s forwards}
+#curtain .stamp{display:grid;justify-items:center;gap:15px;color:#f8e2b8;font:700 11px var(--h);letter-spacing:.32em}
 .stamp img{width:66px;height:66px;border-radius:27%;box-shadow:0 0 0 1px #efd39d77,0 15px 60px #0005}
 .stamp i{width:94px;height:1px;background:#e4d1a732}
 .stamp i:after{content:"";display:block;background:var(--brass);height:100%;transform-origin:left;animation:stretch var(--beat) var(--ease) both}
-.vapor{position:absolute;left:calc(50% - min(21vw,125px));top:47%}
-.atomizer{width:clamp(46px,10vw,74px);position:absolute;right:6px;top:0;transform:translateY(-11%);animation:mist var(--beat) both}
-.trigger{transform-origin:49px 18px;animation:squeeze var(--beat) both}
-@keyframes squeeze{40%,57%{transform:rotate(23deg)}}
-@keyframes mist{0%,100%{opacity:0}22%,72%{opacity:1}}
-.vapor:before{content:"";position:absolute;inset:-40vmax;background:radial-gradient(ellipse closest-side,#e3dbb72b,transparent);animation:haze var(--beat) both}
-.vapor i{position:absolute;width:var(--r);height:var(--r);background:#f6e1b8;border-radius:50%;animation:atomize var(--beat) var(--t) ease-out both}
+#curtain.spraying{--unit:min(49vw,32svh,226px);background:radial-gradient(ellipse at 55% 40%,#31584d 0,#14362e 28%,#081f1b 62%,#04120f)}
+.spraying .vapor{position:absolute;width:var(--unit);left:50%;top:48%;transform:translate(-80%,-54%);isolation:isolate}
+.spraying .vapor:before{content:"";position:absolute;bottom:0;left:2%;width:76%;height:5%;border-radius:50%;background:#000b;filter:blur(8px)}
+.spraying .atomizer{width:100%;display:block;overflow:visible;transform-origin:38% 95%;animation:lift-bottle var(--beat) both}
+.spraying .spray-trigger{transform-origin:144px 56px;animation:squeeze var(--beat) both}
+.spraying .spray-burst,.spraying .spray-cloud{transform-origin:0 0;transform-box:view-box;animation:spritz var(--beat) both}
+.spraying .spray-cloud{animation-name:plume}
+.spraying .spray-burst.echo{animation-delay:calc(var(--beat)*.27)}
+#curtain.spraying .stamp{position:absolute;top:calc(48% + var(--unit)*.88);font-size:clamp(11px,2.9vw,14px);letter-spacing:.32em;animation:rise .42s var(--ease) both}
+.spraying .stamp img{display:none}
+.spraying .stamp i{width:136px}
 .ready #curtain{animation:unveil .62s var(--ease) forwards}
+@property --clear-radius{syntax:"<length>";inherits:false;initial-value:0px}
+.ready #curtain.spraying{mask-image:radial-gradient(ellipse at 57% 40%,transparent calc(var(--clear-radius) - 25vmax),black var(--clear-radius));animation:rinse .68s ease-in-out forwards}
 @keyframes escape{to{opacity:0;visibility:hidden}}
 @keyframes stretch{from{transform:scaleX(0)}}
-@keyframes focus-in{from{opacity:0;filter:blur(13px);transform:scale(.89)}}
-@keyframes atomize{0%{opacity:0}23%{opacity:.65}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.5);filter:blur(1px)}}
-@keyframes haze{from{transform:translateX(-40%) scaleY(.03)}to{transform:translateX(55%) scaleY(.8);opacity:0}}
+@keyframes lift-bottle{
+ 0%{opacity:0;transform:translateY(15px) rotate(-5deg)}
+ 15%,45%,75%,100%{opacity:1;transform:none}
+ 29%,56%{transform:rotate(-1.6deg)}
+}
+@keyframes squeeze{
+ 0%,18%,41%,45%,68%,100%{transform:none}
+ 26%,33%,53%,60%{transform:rotate(26deg)}
+}
+@keyframes spritz{
+ 0%,22%{opacity:0;transform:scale(.02)}
+ 26%{opacity:1;transform:scale(.22,.19)}
+ 37%{opacity:.94;transform:scale(.63,.66)}
+ 50%{opacity:.57;transform:translate(55px,6px) scale(.96,1.04)}
+ 73%,100%{opacity:0;transform:translate(192px,53px) scale(1.25,1.38)}
+}
+@keyframes plume{
+ 0%,21%{opacity:0;transform:scale(.015)}
+ 35%{opacity:.76;transform:scale(.51,.69)}
+ 53%{opacity:.39;transform:scale(.84,1.22)}
+ 68%{opacity:.72;transform:scale(1.1,1.57)}
+ 100%{opacity:0;transform:scale(1.92,3.4)}
+}
 @keyframes unveil{to{opacity:0;transform:scale(1.075);visibility:hidden}}
+@keyframes rinse{from{--clear-radius:0px}to{--clear-radius:114vmax;opacity:0;transform:scale(1.12);visibility:hidden}}
+.passing-water{position:fixed;inset:0;pointer-events:none;z-index:18;overflow:hidden;contain:strict}
+.passing-water i{position:absolute;top:0;left:0;aspect-ratio:1;border-radius:56% 44% 53% 47%;background:radial-gradient(ellipse at 25% 23%,#fff 4%,#e8fcffbd 11%,transparent 23%),radial-gradient(ellipse at 65% 76%,#f2ffffb8,transparent 41%),linear-gradient(145deg,#9fc1c975,#16282b36 48%,#d6f7ff67);box-shadow:inset 0 .7px 1px #fff9,inset 0 -1px 1px #caffff9c,0 1px 2px #04212770}
+.passing-water i:nth-child(3n){filter:blur(.8px)}
+.modal-on .passing-water{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.passing-water{display:none}}
 @keyframes rise{from{opacity:0;transform:translateY(15px)}}
 @keyframes float-up{from{opacity:0;transform:translateY(32px) scale(.98)}}
 @keyframes image-in{from{scale:1.065}}

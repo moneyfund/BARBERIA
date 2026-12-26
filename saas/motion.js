@@ -1,3 +1,4 @@
+import {sprayBottle,ambientSpray} from './spray.js';
 import {$,$$} from './ui.js';
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -9,24 +10,13 @@ try{
  firstVisit=!sessionStorage.getItem(key);
  sessionStorage.setItem(key,'1');
 }catch{/* A private tab can still use the site. */}
-const duration=firstVisit && (entry==='/'||entry==='/index'||entry==='/shop')?860:180;
-if(!reduced.matches){
+const isPublic=['/','/index','/shop'].includes(entry.replace(/\/$/,'')||'/');
+const duration=isPublic?(firstVisit?1850:1150):180;
+const started=performance.now();
+if(!reduced.matches&&isPublic){
  curtain.style.setProperty('--beat',duration+'ms');
- // A fan of droplets fades into the photo, once, without an animation loop.
- const spray=$('.vapor',curtain);
- if(duration>500){
-  spray.innerHTML=`<svg class="atomizer" viewBox="0 0 76 112" fill="none" stroke="#efdaab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-   <path d="M21 27V16L8 15 4 9Q19 3 35 4L65 7v10l-23 1-6 9zM65 8h8v8h-8M21 22h16M14 31h28v8H14z"/>
-   <path class="trigger" d="M53 18q0 10 10 19-13-4-18-19"/>
-   <path d="M17 39c0 16-12 13-12 29v30q0 8 8 8h30q8 0 8-8V68c0-16-12-13-12-29M10 68v26M6 74h44M6 98h44"/>
-   <path stroke="none" fill="#efdaab" d="M22 79h15l-3 4H22zm0 6h11l-3 4h-4v2l-4 4z"/>
-  </svg>`;
- }
- for(let j=0;j<(duration>500?42:0);j++){
-  const dot=document.createElement('i'), distance=12+Math.random()*59;
-  dot.style.cssText=`--x:${distance}vmax;--y:${(Math.random()-.5)*distance*1.3}vmax;--t:${Math.random()*duration*.35}ms;--r:${1+Math.random()*3}px`;
-  spray.append(dot);
- }
+ $('.vapor',curtain).innerHTML=sprayBottle();
+ curtain.classList.add('spraying');
 }
 
 function slideshow(){
@@ -106,9 +96,10 @@ export function reveal(){
  const enter=()=>{
   document.documentElement.classList.add('ready');
   if(reduced.matches)curtain.remove();
-  else setTimeout(()=>curtain.remove(),700);
+  else setTimeout(()=>curtain.remove(),760);
+  if(isPublic&&$('.film,.shop-hero')&&Element.prototype.animate)ambientSpray(reduced);
  };
- setTimeout(enter,reduced.matches?0:Math.max(0,duration-performance.now()));
+ setTimeout(enter,reduced.matches?0:Math.max(0,duration-(performance.now()-started)));
  slideshow();
  scrollScenes();
  light();
