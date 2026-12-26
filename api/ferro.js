@@ -1,4 +1,6 @@
 import {createHash,randomUUID,randomBytes} from 'node:crypto';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
 import {PLANS,isSlug,makeTenant,publicTenant,usable,limits,getSlots,validateBooking,transitionAllowed,today,shiftDate,validDate,validTime,tm,cleanText,normalizePhone,safeImage} from '../saas/model.js';
 const env=process.env;
 const configured=()=>['PROJECT_ID','API_KEY','AUTH_DOMAIN','APP_ID','CLIENT_EMAIL','PRIVATE_KEY'].every(k=>Boolean(env['FERRO_FIREBASE_'+k]));
@@ -6,7 +8,11 @@ const credentials=()=>({projectId:env.FERRO_FIREBASE_PROJECT_ID,clientEmail:env.
 let sdkPromise;
 async function sdk(){
  if(!sdkPromise)sdkPromise=(async()=>{
-  const [{initializeApp,getApps,cert},{getFirestore},{getAuth},{getAppCheck}]=await Promise.all([import('firebase-admin/app'),import('firebase-admin/firestore'),import('firebase-admin/auth'),import('firebase-admin/app-check')]);
+  // Use Firebase Admin's supported CommonJS entrypoints explicitly. Vercel's function bundler can otherwise resolve the ESM wrapper as require().
+  const {initializeApp,getApps,cert}=require('firebase-admin/app');
+  const {getFirestore}=require('firebase-admin/firestore');
+  const {getAuth}=require('firebase-admin/auth');
+  const {getAppCheck}=require('firebase-admin/app-check');
   const app=getApps()[0]||initializeApp({credential:cert(credentials())});
   return {db:getFirestore(app),auth:getAuth(app),appCheck:getAppCheck(app)};
  })().catch(e=>{sdkPromise=null;throw e});
@@ -193,5 +199,6 @@ export default async function handler(req,res){
   if(['shop','slots','book'].includes(action))result=await publicAction(req,s,action,slug,p);
   else {const user=await identity(req,s);if(action==='workspaces')result=await workspaces(s.db,user);else if(action==='create')result=await createTenant(s.db,user,p);else if(action==='acceptInvite')result=await acceptInvite(s.db,user,p);else if(action.startsWith('platform'))result=await platformAction(s.db,user,action,p);else result=await tenantActions(s.db,user,action,slug,p);}
   return res.status(200).json(result);
- }catch(e){if(!(e instanceof ApiError))console.error('FERRO API:',e?.code||e?.name||'error');return res.status(e instanceof ApiError?e.status:500).json({error:e instanceof ApiError?e.message:'No se pudo completar la solicitud. Inténtalo de nuevo.'});}
+ }catch(e){if(!(e instanceof ApiError))console.error('FERRO API:',e?.code||e?.name||'error');if(e?.code==='ERR_REQUIRE_ESM'){const modulePath=String(e.message||'').match(/require\(\) of ES Module ([^\s]+) from ([^\s]+)/);if(modulePath)console.error('FERRO SDK module resolution:',modulePath[1],modulePath[2]);}return res.status(e instanceof ApiError?e.status:500).json({error:e instanceof ApiError?e.message:'No se pudo completar la solicitud. Inténtalo de nuevo.'});}
 }
+
