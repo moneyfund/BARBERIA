@@ -3,19 +3,23 @@ export const $=(s,r=document)=>r.querySelector(s);
 export const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ forward:'<path d="M3 12h17m-7-7 7 7-7 7"/>',
+ descend:'<path d="M12 3v18m-7-7 7 7 7-7"/>',
+ razor:'<path d="m4 16 13-13 4 4L9 19l-5 1zM5 16l3 3M7 17l13 1M13 9l2 2"/>',
+ google:'<g stroke="none"><path fill="#4285F4" d="M22 12.23c0-.75-.07-1.47-.19-2.14H12v4.05h5.6a4.8 4.8 0 0 1-2.08 3.12v2.63h3.38C20.87 18.07 22 15.4 22 12.23Z"/><path fill="#34A853" d="M12 22.4c2.81 0 5.17-.93 6.9-2.51l-3.38-2.63A6.26 6.26 0 0 1 6.1 14H2.6v2.7a10.44 10.44 0 0 0 9.4 5.7Z"/><path fill="#fbbc04" d="M6.1 14a6.4 6.4 0 0 1 0-4L2.6 7.3a10.4 10.4 0 0 0 0 9.4Z"/><path fill="#ea4335" d="M12 5.8a5.7 5.7 0 0 1 4 1.54l3.02-3A10.47 10.47 0 0 0 2.6 7.3L6.1 10A6.3 6.3 0 0 1 12 5.8Z"/></g>',
  dashboard:'<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 18h2"/>',
  inbox:'<path d="M4 5h16l2 11v4H2v-4L4 5Z"/><path d="M2 16h6l2 3h4l2-3h6"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
  users:'<path d="M16 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2M21 21v-2a5 5 0 0 0-4-4.9"/><circle cx="10" cy="7" r="4"/><path d="M17 3a4 4 0 0 1 0 8"/>',
- cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3M14 12l2-2"/>',
+ cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.3 8 12.2 12.2M8.3 16l12.2-12.2M12 12h.1"/>',
  money:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/>',
  store:'<path d="m3 3-1 6a4 4 0 0 0 7 3 4 4 0 0 0 6 0 4 4 0 0 0 7-3l-1-6H3Z"/><path d="M4 13v8h16v-8M10 21v-5h4v5"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 .5 2.5 3-1.8 2.5 1.8 2.5-2.5 3-3 .5-1 3h-4l-1-3-3-.5-2.5-3L5.3 12 3.5 9.5 6 6.5 9 6Z"/>',
  card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
  logout:'<path d="M10 17l5-5-5-5M15 12H3M13 3h7v18h-7"/>',
- arrow:'<path d="M6 18 18 6M6 6h12v12"/>', chevron:'<path d="m9 18 6-6-6-6"/>', down:'<path d="m6 9 6 6 6-6"/>',
+ arrow:'<path d="M5 19 19 5M7 5h12v12"/>', chevron:'<path d="m9 18 6-6-6-6"/>', down:'<path d="m6 9 6 6 6-6"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="m5 12 4 4L19 6"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
  search:'<circle cx="11" cy="11" r="6"/><path d="m16 16 5 5"/>', link:'<path d="m10 13 4-4M7 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M17 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 0) scale(.9)"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', shield:'<path d="M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-4Z"/><path d="m8 12 3 3 5-6"/>',
@@ -25,10 +29,10 @@ const icons={
  whatsapp:'<path d="M5 19 3 21l1-5a9 9 0 1 1 4 4Z"/><path d="M8 8c0 4 4 8 8 8l1-3-3-1-1 1-2-2 1-1-1-3Z"/>',
  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
  back:'<path d="m14 6-6 6 6 6M8 12h13"/>',
- menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+ menu:'<path d="M3 8h18M8 16h13"/>'
 };
 export const icon=(n,size=19)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[n]||icons.dashboard)+'</svg>';
-export const logo=(href='/',small=false)=>'<a class="ferro-logo" href="'+esc(href)+'"><span class="mark">F<span>.</span></span><div><strong>FERRO<span> OS</span></strong>'+(!small?'<small>BY XARCON TECH</small>':'')+'</div></a>';
+export const logo=(href='/',small=false)=>'<a class="ferro-logo" href="'+esc(href)+'"><span class="mark"><img src="/favicon.svg" alt="" width="40" height="40"></span><div><strong>FERRO<span> OS</span></strong>'+(!small?'<small>BY XARCON TECH</small>':'')+'</div></a>';
 export const btn=(label,attrs='',cls='primary',ic='')=>'<button class="btn '+cls+'" '+attrs+'>'+esc(label)+(ic?icon(ic,17):'')+'</button>';
 export const link=(label,href,cls='primary',ic='arrow')=>'<a class="btn '+cls+'" href="'+esc(href)+'">'+esc(label)+(ic?icon(ic,17):'')+'</a>';
 export const fmt=n=>'C$ '+Number(n||0).toLocaleString('es-NI',{maximumFractionDigits:2});

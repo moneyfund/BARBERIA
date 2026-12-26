@@ -34,10 +34,11 @@ function demoApi(action,p={}){
  }
  writeDemo(d);return {ok:true};
 }
-export async function init(){
+export async function init({marketing=false}={}){
  const r=await fetch('/api/ferro?action=config',{cache:'no-store'});if(!r.ok)throw Error('No se pudo comprobar el servicio.');config=await r.json();mode=config.mode;
  if(mode==='demo')return {mode,user:null};
  if(mode!=='live')throw Error('Configuración de Firebase incompleta.');
+ if(marketing)return {mode,user:null};
  const base='https://www.gstatic.com/firebasejs/11.10.0/';
  const [app,auth]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);authMod=auth;
  const firebase=app.initializeApp(config.firebase);appAuth=auth.getAuth(firebase);
