@@ -1,4 +1,5 @@
-import {sprayBottle,ambientSpray} from './spray.js';
+import {initGallery} from './gallery.js';
+import {sprayBottle,ambientSpray,liquidReveal} from './spray.js';
 import {$,$$} from './ui.js';
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,12 +12,12 @@ try{
  sessionStorage.setItem(key,'1');
 }catch{/* A private tab can still use the site. */}
 const isPublic=['/','/index','/shop'].includes(entry.replace(/\/$/,'')||'/');
-const duration=isPublic?(firstVisit?1850:1150):180;
+const duration=isPublic?(firstVisit?420:220):180;
 const started=performance.now();
 if(!reduced.matches&&isPublic){
  curtain.style.setProperty('--beat',duration+'ms');
  $('.vapor',curtain).innerHTML=sprayBottle();
- curtain.classList.add('spraying');
+ curtain.classList.add('spraying','front-facing');
 }
 
 function slideshow(){
@@ -35,7 +36,7 @@ function scrollScenes(){
  if(!nav||!hero)return;
  const links=$$('.landing-nav nav a[href^="#"],.shop-nav nav a[href^="#"],.shop-bottom a[href^="#"]');
  const scenes=$$('main section[id]');
- const targets=$$('.section-intro,.editorial-product-grid article,.editorial-feature-grid article,.pricing-grid article,.bottom-cta,.shop-section-head,.barber-grid article,.shop-visit>div,.shop-grid');
+ const targets=$$('.section-intro,.editorial-product-grid article,.editorial-feature-grid article,.pricing-grid article,.bottom-cta,.shop-section-head,.gallery-head,.gallery-track,.gallery-foot,.barber-grid article,.shop-visit>div,.shop-grid');
  if('IntersectionObserver' in window && !reduced.matches){
   const observer=new IntersectionObserver(items=>{
    for(const item of items)if(item.isIntersecting){
@@ -93,14 +94,21 @@ function light(){
  }
 }
 export function reveal(){
- const enter=()=>{
+ const complete=()=>{
   document.documentElement.classList.add('ready');
-  if(reduced.matches)curtain.remove();
-  else setTimeout(()=>curtain.remove(),760);
   if(isPublic&&$('.film,.shop-hero'))ambientSpray(reduced);
+ };
+ const enter=()=>{
+  if(isPublic&&$('.film,.shop-hero')&&!reduced.matches){
+   liquidReveal(curtain,reduced,complete,!firstVisit);return;
+  }
+  document.documentElement.classList.add('ready');
+  if(reduced.matches)curtain.remove();else setTimeout(()=>curtain.remove(),760);
+  complete();
  };
  setTimeout(enter,reduced.matches?0:Math.max(0,duration-(performance.now()-started)));
  slideshow();
+ initGallery(reduced);
  scrollScenes();
  light();
 }
