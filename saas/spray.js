@@ -70,54 +70,143 @@ export function sprayBottle(){
  </g></svg>`;
 }
 
-// Short, irregular passes of water across the two public surfaces only.
+// Paint each droplet once. The dark refraction and bright specular reflection
+// stay visible on both cream backgrounds and dark photographs.
+function waterSprite(streak=false){
+ const c=document.createElement('canvas');
+ c.width=64;c.height=streak?128:76;
+ const ctx=c.getContext('2d'),h=c.height;
+ ctx.translate(32,h*.5);
+ ctx.beginPath();
+ if(streak){
+  ctx.moveTo(0,-h*.48);ctx.bezierCurveTo(5,-h*.18,13,h*.18,12,h*.36);
+  ctx.bezierCurveTo(10,h*.49,-10,h*.49,-12,h*.36);
+  ctx.bezierCurveTo(-13,h*.18,-5,-h*.18,0,-h*.48);
+ }else{
+  ctx.moveTo(-2,-31);ctx.bezierCurveTo(16,-33,29,-18,28,3);
+  ctx.bezierCurveTo(28,24,16,34,-3,34);
+  ctx.bezierCurveTo(-23,32,-29,16,-27,-5);
+  ctx.bezierCurveTo(-24,-21,-10,-32,-2,-31);
+ }
+ ctx.closePath();
+ const fill=ctx.createRadialGradient(-8,-h*.19,1,2,h*.19,h*.49);
+ fill.addColorStop(0,'rgba(232,251,255,.78)');
+ fill.addColorStop(.27,'rgba(179,216,226,.16)');
+ fill.addColorStop(.6,'rgba(91,136,145,.12)');
+ fill.addColorStop(.84,'rgba(26,52,54,.62)');
+ fill.addColorStop(.94,'rgba(195,232,235,.72)');
+ fill.addColorStop(1,'rgba(22,58,62,.65)');
+ ctx.fillStyle=fill;ctx.fill();
+ ctx.lineWidth=streak?2:2.6;ctx.strokeStyle='rgba(29,63,67,.69)';ctx.stroke();
+ ctx.save();ctx.clip();
+ const glint=ctx.createRadialGradient(-9,-h*.22,1,-9,-h*.22,streak?13:17);
+ glint.addColorStop(0,'rgba(255,255,255,1)');
+ glint.addColorStop(.34,'rgba(238,255,255,.88)');
+ glint.addColorStop(1,'rgba(239,255,255,0)');
+ ctx.fillStyle=glint;ctx.fillRect(-32,-h*.5,64,h);
+ ctx.beginPath();ctx.ellipse(10,h*.29,streak?4:12,3,-.3,0,Math.PI*2);
+ ctx.fillStyle='rgba(247,255,255,.79)';ctx.fill();
+ ctx.restore();
+ return c;
+}
+
+// One viewport-sized canvas follows the visitor anywhere on the public page.
+// Bounded overlapping spray jets plus a continuous field of travelling drops.
 export function ambientSpray(reduced){
- const layer=document.createElement('div');
+ if(document.querySelector('.passing-water'))return;
+ const layer=document.createElement('canvas');
  layer.className='passing-water';
  layer.setAttribute('aria-hidden','true');
+ const ctx=layer.getContext('2d');
+ if(!ctx)return;
+ const bead=waterSprite(),trail=waterSprite(true);
  document.body.append(layer);
  const random=(min,max)=>min+Math.random()*(max-min);
- let timer;
- function pass(){
-  const width=innerWidth,height=innerHeight,small=width<700;
-  const direction=Math.random()>.5?1:-1;
-  const y=random(.12,.69)*height;
-  const rise=random(-.27,.08)*height;
-  const total=small?6:10;
-  for(let n=0;n<total;n++){
-   const drop=document.createElement('i');
-   const radius=n===0?random(9,14):random(2,8);
-   const size=small?radius*.83:radius;
-   drop.style.width=size+'px';
-   const spread=random(-1,1)*(small?65:145);
-   const distance=random(.76,1.24)*width;
-   const fall=random(44,140);
-   const path=t=>{
-    const x=(direction===1?0:width)+direction*(distance*t-18);
-    const top=y+(rise+spread)*t+fall*t*t;
-    return 'translate3d('+x+'px,'+top+'px,0) scale('+(1-t*.45)+')';
-   };
-   const alpha=random(.42,.86);
-   layer.append(drop);
-   const movement=drop.animate([
-    {transform:path(0),opacity:0},
-    {transform:path(.22),opacity:alpha,offset:.16},
-    {transform:path(.56),opacity:alpha*.82,offset:.45},
-    {transform:path(.83),opacity:alpha*.52,offset:.75},
-    {transform:path(1),opacity:0}
-   ],{duration:random(1900,3350),delay:random(0,490),fill:'both'});
-   movement.onfinish=()=>drop.remove();
+ let width=0,height=0,dpr=1,cap=0,mobile=false;
+ let particles=[],frame=0,last=0,nextBurst=0,nextDrift=0,direction=1;
+ const enabled=()=>!reduced.matches&&!document.hidden&&!document.body.classList.contains('modal-on');
+ function resize(){
+  width=innerWidth;height=innerHeight;mobile=width<700;
+  dpr=Math.min(devicePixelRatio||1,1.5);
+  layer.width=Math.round(width*dpr);layer.height=Math.round(height*dpr);
+  cap=mobile?145:265;
+  particles=particles.slice(-cap);
+ }
+ function push(p){if(particles.length<cap)particles.push(p)}
+ function makeDrop(dir,y,spread,seed=false){
+  const depth=Math.random();
+  const size=depth<.14?random(15,29):depth<.59?random(5.5,13):random(2.8,6);
+  const speed=width*random(.30,.74);
+  const life=(width+100)/speed;
+  const x=dir>0?-45:width+45;
+  const age=seed?random(.2,life*.90):0;
+  const vx=dir*speed,vy=random(-65,130)+spread*random(.45,1.1),g=random(20,66);
+  push({x:x+vx*age,y:y+vy*age+g*age*age/2,vx,vy:vy+g*age,g,
+   age,life,size,alpha:random(.72,1),streak:depth>.60&&Math.random()<.50,
+   angle:random(-.7,.7),spin:random(-.8,.8)});
+ }
+ function burst(seed=false){
+  direction=Math.random()<.5?1:-1;
+  const y=random(.09,.80)*height;
+  const spread=height*.24;
+  const count=mobile?40:76;
+  for(let i=0;i<count;i++){
+   makeDrop(direction,y+random(-height*.12,height*.12),random(-spread,spread),seed);
   }
-  timer=setTimeout(pass,random(6200,12200));
  }
- function reset(){
-  clearTimeout(timer);
-  layer.replaceChildren();
-  if(!reduced.matches&&!document.hidden&&!document.body.classList.contains('modal-on'))
-   timer=setTimeout(pass,random(1200,2400));
+ function seed(){
+  particles=[];
+  burst(true);burst(true);
+  for(let i=0;i<(mobile?22:48);i++){
+   makeDrop(Math.random()<.5?1:-1,random(-.12,.84)*height,random(-50,70),true);
+  }
  }
- reduced.addEventListener('change',reset);
- document.addEventListener('visibilitychange',reset);
- new MutationObserver(reset).observe(document.body,{attributes:true,attributeFilter:['class']});
- reset();
+ function draw(now){
+  if(!enabled()){stop();return}
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(now>=nextBurst){
+   burst();nextBurst=now+random(650,1050);
+  }
+  if(now>=nextDrift){
+   for(let i=0;i<(mobile?4:8);i++){
+    makeDrop(Math.random()<.5?1:-1,random(-.13,.88)*height,random(-80,60));
+   }
+   nextDrift=now+random(75,140);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,width,height);
+  for(let i=particles.length-1;i>=0;i--){
+   const p=particles[i];
+   p.age+=dt;p.x+=p.vx*dt;p.vy+=p.g*dt;p.y+=p.vy*dt;p.angle+=p.spin*dt;
+   if(p.age>=p.life||p.y>height+55||p.y<-height||p.x>width+60||p.x<-60){
+    particles[i]=particles.at(-1);particles.pop();continue;
+   }
+   const fade=Math.min(1,p.age/.16,(p.life-p.age)/.32);
+   ctx.globalAlpha=p.alpha*Math.max(0,fade);
+   const sprite=p.streak?trail:bead;
+   const tall=p.streak?p.size*3.1:p.size*1.19;
+   ctx.setTransform(dpr,0,0,dpr,p.x*dpr,p.y*dpr);
+   ctx.rotate(p.streak?Math.atan2(p.vy,p.vx)-Math.PI/2:p.angle);
+   ctx.drawImage(sprite,-p.size/2,-tall/2,p.size,tall);
+  }
+  ctx.globalAlpha=1;frame=requestAnimationFrame(draw);
+ }
+ function stop(){
+  cancelAnimationFrame(frame);frame=0;particles=[];
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,layer.width,layer.height);
+ }
+ function sync(){
+  if(!enabled()){stop();return}
+  if(frame)return;
+  resize();seed();
+  last=performance.now();nextBurst=last+200;nextDrift=last;
+  frame=requestAnimationFrame(draw);
+ }
+ reduced.addEventListener('change',sync);
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',sync);
+ window.addEventListener('resize',resize,{passive:true});
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ sync();
 }

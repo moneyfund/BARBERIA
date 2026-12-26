@@ -66,9 +66,7 @@ body{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 }
 @keyframes unveil{to{opacity:0;transform:scale(1.075);visibility:hidden}}
 @keyframes rinse{from{--clear-radius:0px}to{--clear-radius:114vmax;opacity:0;transform:scale(1.12);visibility:hidden}}
-.passing-water{position:fixed;inset:0;pointer-events:none;z-index:18;overflow:hidden;contain:strict}
-.passing-water i{position:absolute;top:0;left:0;aspect-ratio:1;border-radius:56% 44% 53% 47%;background:radial-gradient(ellipse at 25% 23%,#fff 4%,#e8fcffbd 11%,transparent 23%),radial-gradient(ellipse at 65% 76%,#f2ffffb8,transparent 41%),linear-gradient(145deg,#9fc1c975,#16282b36 48%,#d6f7ff67);box-shadow:inset 0 .7px 1px #fff9,inset 0 -1px 1px #caffff9c,0 1px 2px #04212770}
-.passing-water i:nth-child(3n){filter:blur(.8px)}
+.passing-water{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:60;overflow:hidden;contain:strict}
 .modal-on .passing-water{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.passing-water{display:none}}
 @keyframes rise{from{opacity:0;transform:translateY(15px)}}

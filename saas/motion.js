@@ -97,7 +97,7 @@ export function reveal(){
   document.documentElement.classList.add('ready');
   if(reduced.matches)curtain.remove();
   else setTimeout(()=>curtain.remove(),760);
-  if(isPublic&&$('.film,.shop-hero')&&Element.prototype.animate)ambientSpray(reduced);
+  if(isPublic&&$('.film,.shop-hero'))ambientSpray(reduced);
  };
  setTimeout(enter,reduced.matches?0:Math.max(0,duration-(performance.now()-started)));
  slideshow();
